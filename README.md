@@ -4,7 +4,7 @@ Real-time visual dashboard for monitoring and controlling AI agent swarms. Watch
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  Agent Board            ● Connected   12 agents           │
+│  Agent Board              ● Connected   12 agents           │
 ├─────────────────────────────────────────────────────────────┤
 │  Active: 8/12  │  Tokens: 1.2M  │  Cost: $4.82  │  45ms   │
 ├──────────────────────────────────────────┬──────────────────┤
@@ -84,10 +84,9 @@ open http://localhost
 ### Development Mode
 
 ```bash
-# Backend
-cd backend
-pip install -r requirements.txt
-uvicorn app:app --reload --port 8000
+# Backend (from the repository root)
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.app:app --reload --port 8000
 
 # Frontend (separate terminal)
 cd frontend
@@ -101,10 +100,17 @@ npm run dev
 |---|---|---|
 | `API_PORT` | `8000` | Backend API port |
 | `UI_PORT` | `80` | Frontend port |
+| `DATABASE_URL` | `sqlite+aiosqlite:///./data/agent_board.db` | Compose database URL. Local development uses `./agent_board.db`. |
 | `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker socket path |
 | `AGENT_LABEL_FILTER` | `agent-board.agent=true` | Docker label to discover agents |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost` | Allowed CORS origins |
 | `REDIS_URL` | `redis://redis:6379/0` | Redis connection URL |
+
+### Upgrading an existing installation
+
+Before starting Agent Board, back up your database. If the checkout directory has changed, set `COMPOSE_PROJECT_NAME` in `.env` to the existing Compose project name so Docker reuses its volumes. Set `DATABASE_URL` to the existing database URL, using the path inside the container for Compose. Otherwise, the new default filename starts an empty database.
+
+Update the labels on your agent containers to match the example below and recreate those containers. You can also set `AGENT_LABEL_FILTER` to an existing discovery label.
 
 ### Docker Agent Labels
 

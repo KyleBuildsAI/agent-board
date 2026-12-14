@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from typing import Any, Optional
 
 from .base import AgentStats, BaseAdapter, DiscoveredAgent
@@ -37,7 +38,8 @@ class DockerAdapter(BaseAdapter):
         if not self._client:
             return []
         agents = []
-        for c in self._client.containers.list(filters={"label": "agent-board.agent=true"}):
+        label_filter = os.getenv("AGENT_LABEL_FILTER") or "agent-board.agent=true"
+        for c in self._client.containers.list(filters={"label": label_filter}):
             agents.append(DiscoveredAgent(
                 external_id=c.id[:12],
                 name=c.labels.get("agent-board.name", c.name),
