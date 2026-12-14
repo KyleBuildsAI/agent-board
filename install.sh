@@ -12,6 +12,7 @@ set -euo pipefail
 # ─── Configuration ──────────────────────────────────────────────────────────────
 
 PROJECT="Agent Board"
+PROJECT_DIR="agent-board"
 VERSION="0.1.0"
 DESCRIPTION="Visual AI agent orchestration dashboard"
 REPO_URL="https://github.com/KyleBuildsAI/agent-board"
@@ -92,12 +93,14 @@ if [ ! -f "install.sh" ] && [ ! -f "requirements.txt" ] && [ ! -f "package.json"
     echo ""
 
     if command -v git >/dev/null 2>&1; then
-        git clone --depth 1 "${REPO_URL}.git" "${PROJECT}" 2>/dev/null || \
+        git clone --depth 1 "${REPO_URL}.git" "${PROJECT_DIR}" 2>/dev/null || \
             die "Failed to clone repository. Check your internet connection."
-        cd "${PROJECT}"
+        cd "${PROJECT_DIR}"
     else
         # Fallback to zip download
-        TMPZIP=$(mktemp /tmp/${PROJECT}-XXXXXX.zip)
+        TMPDIR_BOARD=$(mktemp -d "${TMPDIR:-/tmp}/${PROJECT_DIR}-XXXXXX")
+        trap 'rm -rf -- "$TMPDIR_BOARD"' EXIT
+        TMPZIP="$TMPDIR_BOARD/source.zip"
         if command -v curl >/dev/null 2>&1; then
             curl -fsSL "${REPO_URL}/archive/refs/heads/main.zip" -o "$TMPZIP" || \
                 die "Failed to download. Check your internet connection."
@@ -107,10 +110,10 @@ if [ ! -f "install.sh" ] && [ ! -f "requirements.txt" ] && [ ! -f "package.json"
         else
             die "Need git, curl, or wget to download the project."
         fi
-        unzip -q "$TMPZIP" -d /tmp/${PROJECT}-tmp 2>/dev/null || die "Failed to extract archive."
-        mv /tmp/${PROJECT}-tmp/*/ "./${PROJECT}" 2>/dev/null || mv /tmp/${PROJECT}-tmp/* "./${PROJECT}"
-        rm -f "$TMPZIP" && rm -rf /tmp/${PROJECT}-tmp
-        cd "${PROJECT}"
+        unzip -q "$TMPZIP" -d "$TMPDIR_BOARD" || die "Failed to extract archive."
+        [ ! -e "./${PROJECT_DIR}" ] || die "Destination already exists."
+        mv "$TMPDIR_BOARD/${PROJECT_DIR}-main" "./${PROJECT_DIR}"
+        cd "${PROJECT_DIR}"
     fi
 else
     print_header
@@ -174,7 +177,7 @@ ok "All services running"
 print_success
 
 echo "  Get started:"
-echo "    ${ARROW} Open ${BOLD}http://localhost:3000${RESET} in your browser"
+echo "    ${ARROW} Open ${BOLD}http://localhost:${UI_PORT:-80}${RESET} in your browser"
 echo "    ${ARROW} $COMPOSE_CMD logs -f       ${DIM}# View logs${RESET}"
 echo "    ${ARROW} $COMPOSE_CMD down          ${DIM}# Stop${RESET}"
 echo ""
